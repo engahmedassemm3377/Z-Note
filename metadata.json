@@ -1,0 +1,6 @@
+{
+  "name": "Z-Notes",
+  "description": "Z-Notes — An installable, local-first AI notebook by Ahmed Assem with local Markdown folder sync, encrypted bring-your-own API keys (OpenRouter, Google, Groq), and end-to-end encrypted Google Drive sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

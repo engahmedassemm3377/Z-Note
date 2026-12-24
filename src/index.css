@@ -1,0 +1,296 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --cove-bg: #EEF6FB;
+  --cove-surface: rgba(255, 255, 255, 0.72);
+  --cove-surface-subtle: rgba(226, 241, 249, 0.65);
+  --cove-surface-glass: rgba(255, 255, 255, 0.74);
+  --cove-border: rgba(14, 116, 144, 0.14);
+  --cove-border-strong: rgba(13, 148, 136, 0.30);
+  --cove-fg: #0B2239;
+  --cove-muted: #486581;
+  --cove-accent: #0D9488;
+  --cove-accent-hover: #0F766E;
+  --cove-accent-soft: rgba(14, 165, 233, 0.10);
+}
+
+.dark {
+  --cove-bg: #060D1F;
+  --cove-surface: rgba(11, 27, 52, 0.64);
+  --cove-surface-subtle: rgba(14, 39, 71, 0.56);
+  --cove-surface-glass: rgba(9, 25, 49, 0.72);
+  --cove-border: rgba(56, 189, 248, 0.15);
+  --cove-border-strong: rgba(45, 212, 191, 0.30);
+  --cove-fg: #F0F9FF;
+  --cove-muted: #94B8C9;
+  --cove-accent: #2DD4BF;
+  --cove-accent-hover: #5EEAD4;
+  --cove-accent-soft: rgba(45, 212, 191, 0.14);
+}
+
+@layer base {
+  html, body, #root {
+    min-height: 100%;
+    font-family: var(--font-sans);
+    color: var(--cove-fg);
+    background-color: #EEF6FB;
+    background-image:
+      radial-gradient(60% 55% at 10% 8%, rgba(14, 165, 233, 0.16) 0%, transparent 62%),
+      radial-gradient(52% 52% at 90% 12%, rgba(20, 184, 166, 0.16) 0%, transparent 60%),
+      radial-gradient(58% 55% at 58% 96%, rgba(6, 182, 212, 0.12) 0%, transparent 65%),
+      linear-gradient(155deg, #F4FAFD 0%, #EBF5FB 48%, #E6F6F5 100%);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .dark body,
+  .dark #root {
+    background-color: #060D1F;
+    background-image:
+      radial-gradient(60% 55% at 12% 8%, rgba(14, 165, 233, 0.19) 0%, transparent 60%),
+      radial-gradient(50% 50% at 88% 14%, rgba(20, 184, 166, 0.21) 0%, transparent 62%),
+      radial-gradient(58% 58% at 62% 94%, rgba(6, 182, 212, 0.16) 0%, transparent 65%),
+      linear-gradient(155deg, #050B1B 0%, #091B36 48%, #082B40 100%);
+    background-attachment: fixed;
+    letter-spacing: 0.005em;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--cove-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Glass surfaces across light and dark modes */
+.cove-glass {
+  background: var(--cove-surface-glass);
+  border-color: var(--cove-border);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.cove-surface {
+  background: var(--cove-surface);
+  border-color: var(--cove-border);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.cove-accent-btn {
+  background: linear-gradient(135deg, #0284C7 0%, #0D9488 100%);
+  color: #FFFFFF;
+}
+.cove-accent-btn:hover {
+  background: linear-gradient(135deg, #0369A1 0%, #0F766E 100%);
+}
+.dark .cove-accent-btn {
+  background: linear-gradient(135deg, #0891B2 0%, #14B8A6 100%);
+  color: #04131D;
+  font-weight: 600;
+}
+.dark .cove-accent-btn:hover {
+  background: linear-gradient(135deg, #06B6D4 0%, #2DD4BF 100%);
+}
+
+/* Note Card Tints — Light frosted ocean pastels & Dark glassy navy/ocean */
+.note-tint-default {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.84), rgba(242, 249, 253, 0.78));
+  border-color: rgba(14, 116, 144, 0.14);
+}
+.dark .note-tint-default {
+  background: linear-gradient(160deg, rgba(14, 32, 62, 0.72), rgba(10, 26, 49, 0.60));
+  border-color: rgba(125, 211, 252, 0.16);
+}
+
+.note-tint-mist {
+  background: linear-gradient(160deg, rgba(228, 242, 252, 0.86), rgba(217, 236, 248, 0.80));
+  border-color: rgba(14, 116, 144, 0.20);
+}
+.dark .note-tint-mist {
+  background: linear-gradient(160deg, rgba(14, 52, 86, 0.74), rgba(10, 36, 62, 0.62));
+  border-color: rgba(56, 189, 248, 0.28);
+}
+
+.note-tint-seafoam {
+  background: linear-gradient(160deg, rgba(219, 246, 242, 0.88), rgba(206, 241, 238, 0.82));
+  border-color: rgba(13, 148, 136, 0.24);
+}
+.dark .note-tint-seafoam {
+  background: linear-gradient(160deg, rgba(11, 62, 74, 0.74), rgba(8, 42, 56, 0.62));
+  border-color: rgba(45, 212, 191, 0.30);
+}
+
+.note-tint-sand {
+  background-color: #F6EFE2;
+  border-color: rgba(180, 130, 50, 0.16);
+}
+.dark .note-tint-sand {
+  background: linear-gradient(160deg, rgba(58, 49, 38, 0.66), rgba(32, 34, 48, 0.62));
+  border-color: rgba(251, 191, 36, 0.24);
+}
+
+.note-tint-blush {
+  background-color: #F8ECEC;
+  border-color: rgba(190, 90, 95, 0.15);
+}
+.dark .note-tint-blush {
+  background: linear-gradient(160deg, rgba(66, 32, 54, 0.68), rgba(28, 28, 52, 0.62));
+  border-color: rgba(251, 113, 133, 0.24);
+}
+
+.note-tint-lavender {
+  background-color: #EFEBF8;
+  border-color: rgba(109, 90, 180, 0.15);
+}
+.dark .note-tint-lavender {
+  background: linear-gradient(160deg, rgba(44, 34, 82, 0.72), rgba(16, 28, 58, 0.64));
+  border-color: rgba(167, 139, 250, 0.26);
+}
+
+.note-tint-sky {
+  background-color: #E7F0FA;
+  border-color: rgba(37, 99, 235, 0.14);
+}
+.dark .note-tint-sky {
+  background: linear-gradient(160deg, rgba(16, 48, 96, 0.74), rgba(10, 32, 68, 0.62));
+  border-color: rgba(96, 165, 250, 0.28);
+}
+
+.note-tint-butter {
+  background-color: #F8F4DF;
+  border-color: rgba(161, 130, 20, 0.16);
+}
+.dark .note-tint-butter {
+  background: linear-gradient(160deg, rgba(52, 56, 42, 0.64), rgba(22, 36, 52, 0.62));
+  border-color: rgba(234, 179, 8, 0.22);
+}
+
+/* Clean scrollbars */
+.cove-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.cove-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.cove-scroll::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
+  border-radius: 999px;
+}
+.dark .cove-scroll::-webkit-scrollbar-thumb {
+  background: rgba(45, 212, 191, 0.22);
+}
+
+/* Motion settling curve */
+.cove-transition {
+  transition-property: transform, opacity, background-color, border-color, color;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Interactive Birthday Gift Box animations */
+@keyframes gift-wobble-1 {
+  0%, 100% { transform: scale(1.03) rotate(0deg); }
+  25% { transform: scale(1.03) rotate(-1.6deg); }
+  75% { transform: scale(1.03) rotate(1.6deg); }
+}
+@keyframes gift-wobble-2 {
+  0%, 100% { transform: scale(1.06) rotate(0deg); }
+  20% { transform: scale(1.06) rotate(-3deg); }
+  45% { transform: scale(1.06) rotate(2.8deg); }
+  70% { transform: scale(1.06) rotate(-2deg); }
+}
+@keyframes gift-wobble-3 {
+  0%, 100% { transform: scale(1.10) rotate(0deg); }
+  15% { transform: scale(1.10) rotate(-4.5deg) translateX(-2px); }
+  35% { transform: scale(1.10) rotate(4.2deg) translateX(2px); }
+  55% { transform: scale(1.10) rotate(-3.5deg) translateX(-1px); }
+  75% { transform: scale(1.10) rotate(3deg) translateX(1px); }
+}
+@keyframes gift-wobble-4 {
+  0%, 100% { transform: scale(1.14) rotate(0deg); }
+  14% { transform: scale(1.14) rotate(-6deg) translate(-3px, -2px); }
+  28% { transform: scale(1.14) rotate(6deg) translate(3px, -1px); }
+  42% { transform: scale(1.14) rotate(-5deg) translate(-2px, 1px); }
+  58% { transform: scale(1.14) rotate(5deg) translate(2px, -2px); }
+  74% { transform: scale(1.14) rotate(-3deg) translate(-1px, 0); }
+}
+@keyframes gift-boom {
+  0% { transform: scale(1.14) rotate(0deg); }
+  30% { transform: scale(0.96) rotate(-4deg); }
+  65% { transform: scale(1.22) rotate(3deg); }
+  100% { transform: scale(1.18) rotate(0deg); }
+}
+@keyframes gift-reveal-in {
+  0% { opacity: 0; transform: scale(0.84) translateY(18px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.gift-stage-1 { transform: scale(1.03); }
+.gift-stage-2 { transform: scale(1.06); }
+.gift-stage-3 { transform: scale(1.10); }
+.gift-stage-4 { transform: scale(1.14); }
+.gift-shake-1 { animation: gift-wobble-1 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+.gift-shake-2 { animation: gift-wobble-2 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+.gift-shake-3 { animation: gift-wobble-3 480ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+.gift-shake-4 { animation: gift-wobble-4 540ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+.gift-shake-5 { animation: gift-boom 460ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.gift-reveal-card { animation: gift-reveal-in 480ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cove-transition, *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Google Sign-In official button aesthetic */
+.gsi-material-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  background: #FFFFFF;
+  color: #1F1F1F;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.gsi-material-button:hover:not(:disabled) {
+  background: #F8FAFC;
+  border-color: rgba(15, 23, 42, 0.28);
+}
+.gsi-material-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.dark .gsi-material-button {
+  background: rgba(248, 250, 252, 0.96);
+  color: #0F172A;
+  border-color: rgba(226, 232, 240, 0.5);
+}
+.dark .gsi-material-button:hover:not(:disabled) {
+  background: #FFFFFF;
+}
