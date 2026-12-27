@@ -10,7 +10,7 @@ Checked 2026-12-27 against the workspace, repository, and user-provided deployme
 
 | Item | State |
 | --- | --- |
-| Source | Public GitHub repository `engahmedassemm3377/Z-Note`, branch `main`. Verify the latest `main` commit before syncing or publishing a deployment. |
+| Source | Public GitHub repository `engahmedassemm3377/Z-Note`, branch `main`. The per-user provider-key release is commit `17e97b8`; sync and re-publish this revision to update AI Studio. |
 | Local verification | See [Testing](TESTING.md) for the checked commands and latest results. |
 | Deployment | The user reports an AI Studio deployment and provided screenshots of the running app. Its URL and deployed source revision are not verified in this workspace. |
 | Health/readiness | No dedicated liveness or readiness endpoint is implemented. Unknown `/api/*` routes return JSON 404; see [Architecture](ARCHITECTURE.md). |
