@@ -10,4 +10,4 @@ Read [Handover](HANDOVER.md) first. It records the checked workspace state, open
 | [Operations](OPERATIONS.md) | Local setup, environment, deployment evidence, failure diagnosis |
 | [Testing](TESTING.md) | Test commands, verified coverage, and gaps |
 
-The browser and server are part of this workspace. Their Gemini endpoint contract is documented in Architecture; there is no separate caller repository or maintained OpenAPI schema in the inspected workspace.
+The browser calls the AI providers directly; the Express server only serves the app. There is no separate caller repository or maintained OpenAPI schema in the inspected workspace.

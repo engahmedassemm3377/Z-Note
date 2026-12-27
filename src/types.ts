@@ -221,7 +221,7 @@ export const AI_PROVIDERS: Record<AIProviderId, ProviderMeta> = {
         quota: 'Deeper reasoning · slower free tier',
       },
     ],
-    description: 'Server-powered free-tier Gemini models—works out of the box.',
+    description: 'Use your own Gemini key, encrypted in your local vault.',
   },
   groq: {
     id: 'groq',

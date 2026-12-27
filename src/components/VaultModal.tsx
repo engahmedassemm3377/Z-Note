@@ -30,6 +30,7 @@ import { isFileSystemAccessSupported } from '../lib/localFolder';
 interface VaultModalProps {
   open: boolean;
   initialTab: 'keys' | 'sync' | 'folder';
+  providerSelection?: { provider: AIProviderId; model: string };
   vaultRecord: StoredVaultRecord | null;
   isUnlocked: boolean;
   decryptedKeys: DecryptedApiKeys;
@@ -76,6 +77,7 @@ const GoogleGlyph = () => (
 export const VaultModal: React.FC<VaultModalProps> = ({
   open,
   initialTab,
+  providerSelection,
   vaultRecord,
   isUnlocked,
   decryptedKeys,
@@ -129,17 +131,33 @@ export const VaultModal: React.FC<VaultModalProps> = ({
       setTab(initialTab);
       setDraftKeys(decryptedKeys);
       if (vaultRecord) {
-        setDraftActive(vaultRecord.activeProvider);
-        setDraftModels({
+        setDraftActive(providerSelection?.provider ?? vaultRecord.activeProvider);
+        const models = {
           openrouter: sanitizeFreeModelId('openrouter', vaultRecord.providerModels.openrouter),
           google: sanitizeFreeModelId('google', vaultRecord.providerModels.google),
           groq: sanitizeFreeModelId('groq', vaultRecord.providerModels.groq),
-        });
+        };
+        if (providerSelection) {
+          models[providerSelection.provider] = sanitizeFreeModelId(
+            providerSelection.provider,
+            providerSelection.model
+          );
+        }
+        setDraftModels(models);
         setDraftSyncKeys(vaultRecord.syncKeysToDrive);
+      } else if (providerSelection) {
+        setDraftActive(providerSelection.provider);
+        setDraftModels((current) => ({
+          ...current,
+          [providerSelection.provider]: sanitizeFreeModelId(
+            providerSelection.provider,
+            providerSelection.model
+          ),
+        }));
       }
       setPassError('');
     }
-  }, [open, initialTab, decryptedKeys, vaultRecord]);
+  }, [open, initialTab, decryptedKeys, vaultRecord, providerSelection]);
 
   if (!open) return null;
 
@@ -176,6 +194,10 @@ export const VaultModal: React.FC<VaultModalProps> = ({
   };
 
   const handleSave = async () => {
+    if (!draftKeys[draftActive]?.trim()) {
+      onNotify(`Enter your ${AI_PROVIDERS[draftActive].name} key before saving.`, 'info');
+      return;
+    }
     setSavingKeys(true);
     try {
       await onSaveProviderSettings({
@@ -198,7 +220,7 @@ export const VaultModal: React.FC<VaultModalProps> = ({
 
   const handleTest = async (providerId: AIProviderId) => {
     const key = draftKeys[providerId]?.trim() ?? '';
-    if (providerId !== 'google' && !key) {
+    if (!key) {
       onNotify(`Enter your ${AI_PROVIDERS[providerId].name} key first.`, 'info');
       return;
     }
@@ -206,7 +228,7 @@ export const VaultModal: React.FC<VaultModalProps> = ({
     try {
       await testProviderConnection({
         provider: providerId,
-        apiKey: providerId === 'google' ? 'server' : key,
+        apiKey: key,
         model: sanitizeFreeModelId(providerId, draftModels[providerId]),
       });
       onNotify(`${AI_PROVIDERS[providerId].name} connected successfully.`, 'success');
@@ -234,7 +256,7 @@ export const VaultModal: React.FC<VaultModalProps> = ({
               Vault, Cloud Sync & Storage
             </h2>
             <p className="text-xs text-slate-500 dark:text-sky-200/65">
-              Free-tier models only—Gemini runs on the server; OpenRouter &amp; Groq keys stay encrypted on your device.
+              The app server only serves Z-Notes; AI requests go directly from your browser to the selected provider.
             </p>
           </div>
           <button
@@ -293,7 +315,7 @@ export const VaultModal: React.FC<VaultModalProps> = ({
                       </span>
                     </div>
                     <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-sky-200/75">
-                      Google Gemini works out of the box via the server. Or add your own free OpenRouter or Groq key—keys stay encrypted on your device.
+                      Add a provider key to use AI. Keys are encrypted in your local vault and sent directly to that provider when you use AI.
                     </p>
                     <div className="mt-3.5 grid gap-2.5 sm:grid-cols-3">
                       {(['openrouter', 'google', 'groq'] as AIProviderId[]).map((pid) => {
@@ -318,21 +340,15 @@ export const VaultModal: React.FC<VaultModalProps> = ({
                                 ))}
                               </ul>
                             </div>
-                            {pid === 'google' ? (
-                              <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-teal-700 dark:text-teal-300">
-                                Server-powered · no key needed
-                              </span>
-                            ) : (
-                              <a
-                                href={meta.docsUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-sky-700 hover:text-teal-700 hover:underline dark:text-cyan-300 dark:hover:text-teal-200"
-                              >
-                                <span>Get API Key</span>
-                                <ExternalLink className="h-3 w-3 shrink-0" />
-                              </a>
-                            )}
+                            <a
+                              href={meta.docsUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-sky-700 hover:text-teal-700 hover:underline dark:text-cyan-300 dark:hover:text-teal-200"
+                            >
+                              <span>Get API Key</span>
+                              <ExternalLink className="h-3 w-3 shrink-0" />
+                            </a>
                           </div>
                         );
                       })}
@@ -435,41 +451,33 @@ export const VaultModal: React.FC<VaultModalProps> = ({
                                 </div>
                               </div>
                             </div>
-                            {pid !== 'google' && (
-                              <a
-                                href={meta.docsUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline dark:text-cyan-300"
-                              >
-                                <span>Get key</span>
-                                <ExternalLink className="h-3 w-3" />
-                              </a>
-                            )}
+                            <a
+                              href={meta.docsUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline dark:text-cyan-300"
+                            >
+                              <span>Get key</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
                           </div>
 
                           <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
                             <div>
                               <label className="mb-1 block text-[11px] font-medium text-slate-500 dark:text-sky-200/70">
-                                {pid === 'google' ? 'API Key (managed on server)' : 'API Key (stored encrypted)'}
+                                API Key (stored encrypted)
                               </label>
-                              {pid === 'google' ? (
-                                <div className="flex w-full items-center gap-2 rounded-lg border border-teal-600/20 bg-teal-600/[0.06] px-3 py-2 text-xs text-teal-800 dark:border-teal-300/25 dark:bg-teal-400/10 dark:text-teal-200">
-                                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-                                  <span>Powered securely by server key</span>
-                                </div>
-                              ) : (
-                                <input
-                                  type="password"
-                                  autoComplete="off"
-                                  value={keyVal}
-                                  onChange={(e) =>
-                                    setDraftKeys((prev) => ({ ...prev, [pid]: e.target.value }))
-                                  }
-                                  placeholder={meta.placeholder}
-                                  className="w-full rounded-lg border border-slate-200 bg-white/85 px-3 py-2 font-mono text-xs text-slate-900 dark:border-sky-300/20 dark:bg-[#051024]/80 dark:text-sky-50"
-                                />
-                              )}
+                              <input
+                                type="password"
+                                autoComplete="off"
+                                value={keyVal}
+                                onChange={(e) => {
+                                  setDraftKeys((prev) => ({ ...prev, [pid]: e.target.value }));
+                                  if (!draftKeys[draftActive]?.trim()) setDraftActive(pid);
+                                }}
+                                placeholder={meta.placeholder}
+                                className="w-full rounded-lg border border-slate-200 bg-white/85 px-3 py-2 font-mono text-xs text-slate-900 dark:border-sky-300/20 dark:bg-[#051024]/80 dark:text-sky-50"
+                              />
                             </div>
 
                             <div>
@@ -503,7 +511,7 @@ export const VaultModal: React.FC<VaultModalProps> = ({
                             <button
                               type="button"
                               onClick={() => handleTest(pid)}
-                              disabled={testing === pid || (pid !== 'google' && !keyVal.trim())}
+                              disabled={testing === pid || !keyVal.trim()}
                               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-white disabled:opacity-45 dark:border-cyan-300/20 dark:text-sky-100 dark:hover:bg-white/10"
                             >
                               {testing === pid ? (

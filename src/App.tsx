@@ -90,7 +90,6 @@ import {
   runEncryptedDriveSync,
 } from './lib/driveSync';
 import {
-  checkServerGeminiStatus,
   resolveActiveProviderCreds,
   semanticSearchNotes,
   suggestTitleTagsColor,
@@ -202,7 +201,6 @@ export default function App() {
   const [vaultRecord, setVaultRecord] = useState<StoredVaultRecord | null>(null);
   const [cryptoKey, setCryptoKey] = useState<CryptoKey | null>(null);
   const [decryptedKeys, setDecryptedKeys] = useState<DecryptedApiKeys>({});
-  const [serverGeminiReady, setServerGeminiReady] = useState(false);
 
   // Google Drive per-user auth & sync
   const [driveUser, setDriveUser] = useState<User | null>(null);
@@ -217,7 +215,11 @@ export default function App() {
   const [isSyncingFolder, setIsSyncingFolder] = useState(false);
 
   // Modals & notifications
-  const [vaultModal, setVaultModal] = useState<{ open: boolean; tab: 'keys' | 'sync' | 'folder' }>({
+  const [vaultModal, setVaultModal] = useState<{
+    open: boolean;
+    tab: 'keys' | 'sync' | 'folder';
+    providerSelection?: { provider: AIProviderId; model: string };
+  }>({
     open: false,
     tab: 'keys',
   });
@@ -368,8 +370,9 @@ export default function App() {
         else if (giftConfirmOpen) setGiftConfirmOpen(false);
         else if (confirmState) setConfirmState(null);
         else if (editorOpen) setEditorOpen(false);
-        else if (vaultModal.open) setVaultModal((v) => ({ ...v, open: false }));
-        else if (labelModalOpen) setLabelModalOpen(false);
+        else if (vaultModal.open) {
+          setVaultModal((v) => ({ ...v, open: false, providerSelection: undefined }));
+        } else if (labelModalOpen) setLabelModalOpen(false);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -392,27 +395,15 @@ export default function App() {
     [notes, activeNoteId]
   );
 
-  // Check whether server-side Gemini is configured for out-of-the-box access
-  useEffect(() => {
-    let active = true;
-    checkServerGeminiStatus().then((ready) => {
-      if (active) setServerGeminiReady(ready);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  // Active AI credentials (uses server-side Gemini when available, or unlocked BYOK provider keys; free-tier models only)
+  // Provider keys are decrypted only while the local vault is unlocked.
   const activeCreds: ActiveProviderCreds | null = useMemo(
     () =>
       resolveActiveProviderCreds({
         cryptoUnlocked: Boolean(cryptoKey),
         vaultRecord,
         decryptedKeys,
-        serverGeminiReady,
       }),
-    [cryptoKey, vaultRecord, decryptedKeys, serverGeminiReady]
+    [cryptoKey, vaultRecord, decryptedKeys]
   );
 
   // Persist a note update locally + mirror to disk folder if granted
@@ -696,6 +687,7 @@ export default function App() {
     await putVaultRecord(nextRecord);
     setVaultRecord(nextRecord);
     setDecryptedKeys(cleanedKeys);
+    setVaultModal((current) => ({ ...current, providerSelection: undefined }));
   };
 
   const handleChangeProviderModel = async (provider: AIProviderId, model: string): Promise<void> => {
@@ -704,13 +696,13 @@ export default function App() {
       return;
     }
     if (!cryptoKey || !vaultRecord) {
-      setVaultModal({ open: true, tab: 'keys' });
-      notify('Unlock your vault to change the AI provider or model.', 'info');
+      setVaultModal({ open: true, tab: 'keys', providerSelection: { provider, model } });
+      notify('Unlock your vault to add this provider key.', 'info');
       return;
     }
-    if (provider !== 'google' && !decryptedKeys[provider]?.trim()) {
-      setVaultModal({ open: true, tab: 'keys' });
-      notify(`Add a free ${AI_PROVIDERS[provider].name} API key first.`, 'info');
+    if (!decryptedKeys[provider]?.trim()) {
+      setVaultModal({ open: true, tab: 'keys', providerSelection: { provider, model } });
+      notify(`Enter your ${AI_PROVIDERS[provider].name} API key in the Vault to continue.`, 'info');
       return;
     }
     try {
@@ -1840,6 +1832,7 @@ export default function App() {
       <VaultModal
         open={vaultModal.open}
         initialTab={vaultModal.tab}
+        providerSelection={vaultModal.providerSelection}
         vaultRecord={vaultRecord}
         isUnlocked={Boolean(cryptoKey)}
         decryptedKeys={decryptedKeys}
@@ -1850,7 +1843,7 @@ export default function App() {
         conflictCount={conflicts.length}
         localFolderName={localFolderName}
         isSyncingFolder={isSyncingFolder}
-        onClose={() => setVaultModal((v) => ({ ...v, open: false }))}
+        onClose={() => setVaultModal((v) => ({ ...v, open: false, providerSelection: undefined }))}
         onCreateVault={handleCreateVault}
         onUnlockVault={handleUnlockVault}
         onLockVault={handleLockVault}
@@ -1860,7 +1853,9 @@ export default function App() {
         onSignOutDrive={handleSignOutDrive}
         onSyncDriveNow={handleSyncDriveNow}
         onRestoreKeysFromDrive={handleRestoreKeysFromDrive}
-        onOpenConflicts={() => setVaultModal((v) => ({ ...v, open: false }))}
+        onOpenConflicts={() =>
+          setVaultModal((v) => ({ ...v, open: false, providerSelection: undefined }))
+        }
         onConnectLocalFolder={handleConnectLocalFolder}
         onSyncLocalFolder={handleSyncLocalFolder}
         onDisconnectLocalFolder={handleDisconnectLocalFolder}

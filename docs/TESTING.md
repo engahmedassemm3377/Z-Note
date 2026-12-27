@@ -16,16 +16,18 @@ npm run build
 
 `src/lib/aiProviders.test.ts` covers:
 
-- server Gemini availability without an unlocked vault;
-- withholding personal keys while the vault is locked;
+- withholding provider keys while the vault is locked;
 - use of the selected provider and its saved model, including key trimming;
+- Gemini key selection without a host-provided credential;
+- direct Gemini API-key delivery in a header instead of the URL;
+- Gemini streaming request format and system/assistant role mapping;
 - fallback to a provider default when a saved model is outside the allowlist;
-- fallback priority across OpenRouter, Groq, and server Gemini.
+- fallback priority across configured OpenRouter, Groq, and Gemini keys.
 
-On 2026-12-24, all seven test cases passed, `npm run lint` passed, and `npm run build` completed. The build emitted Vite's warning that the main JavaScript chunk exceeds 500 kB after minification.
+On 2026-12-27, all eleven test cases passed, `npm run lint` passed, and `npm run build` completed. The build emitted Vite's warning that the main JavaScript chunk exceeds 500 kB after minification.
 
 ## Gaps
 
-There are no project tests for React interactions, IndexedDB persistence, vault encryption, Drive API behavior, local-folder permissions/merge behavior, or Gemini HTTP validation/streaming. No CI workflow was present in the inspected workspace. A passing resolver test does not establish that any live provider credentials or deployed integration work.
+There are no project tests for React interactions, IndexedDB persistence, vault encryption, Drive API behavior, local-folder permissions/merge behavior, or live provider API access. The Gemini network boundary is tested with a controlled fetch response, not production credentials. No CI workflow was present in the inspected workspace.
 
 For changes to an external boundary, add focused coverage for the caller-visible behavior and use a controlled local test service or a documented manual integration check. Do not use production credentials in automated tests.

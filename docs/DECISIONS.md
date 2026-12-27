@@ -10,13 +10,11 @@ Notes, attachment blobs, the vault record, and session metadata are stored in In
 
 The vault derives an AES-GCM key from a user passphrase and encrypts provider keys. Drive sync encrypts note and attachment payloads with the unlocked key. Local IndexedDB note records remain plaintext. Do not describe local notes as encrypted or make vault locking imply that local note content is protected.
 
-## Gemini is proxied; BYOK providers are called in the browser
+## Users supply keys for every AI provider
 
-Gemini uses a server-side `GEMINI_API_KEY`; OpenRouter and Groq use encrypted local-vault keys and direct browser requests. Changing this boundary affects secret exposure, CORS/network behavior, and the server's quota risk.
+Gemini, OpenRouter, and Groq use keys entered by the user, encrypted in the local vault, and sent directly from the browser to the selected provider. This avoids a shared application-host key and unauthenticated quota-consuming proxy. Keys are available to browser code while the vault is unlocked; users should apply provider-side key restrictions and quota controls where available.
 
-## Gemini requests are stateless at the SDK call
-
-Both Gemini generation paths pass `store: false`. Preserve that setting when changing the Interactions API request construction. It does not establish the data-retention policies of external services beyond this request option.
+The assistant's provider and model controls use the saved provider presets. A provider cannot be selected until its key is saved; when a key is missing, the UI opens the vault to configure it.
 
 ## Provider presets are not a live pricing guarantee
 
@@ -26,6 +24,6 @@ Both Gemini generation paths pass `store: false`. Preserve that setting when cha
 
 `src/lib/driveAuth.ts` retains the Google Drive access token in module memory and clears it on sign-out. Persisting it would change the current credential-storage boundary and must be treated as a security change.
 
-## Deployment access controls are external today
+## The app host does not own provider quota
 
-`server.ts` does not authenticate Gemini route callers or apply per-user rate limits. Public deployment requires network restriction or an explicit access-control and quota design; do not treat the request-size checks as protection against quota abuse.
+The app server serves the frontend and does not proxy model calls. Each user's provider account, API key, model availability, rate limits, and charges remain governed by that provider.

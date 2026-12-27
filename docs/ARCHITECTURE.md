@@ -5,8 +5,7 @@
 ```text
 Browser PWA
   |-- IndexedDB and localStorage
-  |-- Gemini requests --> Express server --> Google Gemini API
-  |-- OpenRouter and Groq requests ----------------> provider APIs
+  |-- Gemini, OpenRouter, and Groq requests --------> provider APIs
   |-- Firebase Authentication --> Google Drive API
   `-- File System Access API --> user-selected Markdown folder
 ```
@@ -31,26 +30,19 @@ Browser PWA
 | Drive note, attachment, manifest, and optional key-backup contents | User's Google Drive vault | AES-GCM encrypted before upload |
 | Local Markdown mirror | User-selected folder | Plain Markdown and attachment files |
 
-The browser sends relevant note content to the selected AI provider when an AI feature needs it. Gemini requests go through `server.ts`; OpenRouter and Groq requests originate in the browser. Gemini Interactions requests set `store: false`, and the server's timing logs do not include request text or API-key values. This is not a claim about provider-side retention outside the request's `store` setting.
+The browser sends relevant note content and the selected provider key directly to that provider when an AI feature needs it. Keys are encrypted in the local vault at rest and available to browser code while the vault is unlocked. The app server does not proxy model requests or store a shared provider key.
 
 Drive file contents are encrypted, but Drive file names and normal file metadata remain visible to Google. The current sync uses a `Z-Notes Vault` folder and encrypted file names such as `note_<id>.enc`, `att_<id>.enc`, `manifest.json.enc`, and `keys.enc`.
 
-## Gemini HTTP surface
+## Provider requests and application HTTP surface
 
-All routes below are implemented in `server.ts`. There is no authentication middleware or rate limiter on these routes. The JSON parser limit is 1 MB; message validation allows at most 60 messages and 180,000 combined content characters, with `system`, `user`, and `assistant` roles.
+The browser sends Gemini requests directly to Google's `generateContent` and `streamGenerateContent` endpoints, using the selected model and the user's key. OpenRouter and Groq requests also go directly to their provider APIs. Provider keys are not placed in request URLs.
 
-| Method and path | Behavior |
-| --- | --- |
-| `GET /api/gemini/status` | Returns `{ configured, defaultModel }`, with the current default `gemini-3.5-flash-lite`. It is a configuration check, not a process-health check. |
-| `POST /api/gemini/generate` | Accepts `messages` plus optional `model`, `jsonMode`, and `thinkingLevel`. Returns `{ text, model }`; missing server key returns 503, invalid messages return 400. |
-| `POST /api/gemini/stream` | Accepts `messages` plus optional `model` and `thinkingLevel`. Streams text as server-sent events and terminates with `[DONE]`. Errors after streaming headers are sent as an SSE `error` field. |
-| Other `/api/*` paths | Return JSON 404 rather than the SPA page. |
-
-The server maps known older Gemini model identifiers to the default `gemini-3.5-flash-lite`; unrecognized identifiers also resolve to that default. `GEMINI_API_KEY` is read only by the server. See [Operations](OPERATIONS.md) for configuration.
+The Express server has no provider API routes. Unknown `/api/*` paths return a JSON 404 rather than the SPA page.
 
 ## Integrations
 
-- **Gemini:** The browser uses the same-origin `/api/gemini/*` server routes. The status response only indicates whether the server key is configured.
+- **Gemini:** The browser calls Google's Generative Language API directly with the selected model and the user's key.
 - **OpenRouter and Groq:** The browser sends OpenAI-compatible chat requests directly to their provider APIs with the selected key.
 - **Google Drive:** `src/lib/driveAuth.ts` signs in using Firebase Authentication and requests the `drive.file` scope. `src/lib/driveSync.ts` encrypts notes, attachments, and the manifest with the unlocked vault key. Sync conflicts are returned to the UI for user selection.
 - **Local folder:** `src/lib/localFolder.ts` uses the browser File System Access API when available. Sync imports newer Markdown files by note ID and mirrors non-trashed notes and attachments back to the selected folder.
@@ -66,12 +58,11 @@ The server maps known older Gemini model identifiers to the default `gemini-3.5-
 | `src/lib/aiProviders.ts` | Provider requests, chat prompts, retrieval, and provider resolution |
 | `src/lib/driveAuth.ts`, `src/lib/driveSync.ts` | Google sign-in and Drive sync |
 | `src/lib/localFolder.ts`, `src/lib/markdown.ts` | Markdown serialization/import and local-folder sync |
-| `server.ts` | Express Gemini proxy and production static serving |
+| `server.ts` | Express development middleware and production static serving |
 | `src/components/` | UI components, including the assistant and vault modals |
 
 ## Trust boundaries
 
-- Treat `/api/gemini/*` as public unless the deployment network restricts it. Request-size and message validation do not provide caller identity or quota protection.
-- Local API keys are encrypted at rest by the vault, but are available in browser memory after unlock and are sent directly to OpenRouter or Groq.
-- The Gemini server key must remain in server environment configuration; never place it in a frontend build variable or browser storage.
+- Provider keys are encrypted at rest by the vault, but are available in browser memory after unlock and are sent directly to the selected provider.
+- Users should apply provider-side API-key restrictions and quota controls where available. The app does not proxy or protect provider credentials from code running in the user's browser.
 - Browser-local note data is not protected by the vault encryption. The vault encrypts provider keys and the optional Drive copy, not IndexedDB note records.
